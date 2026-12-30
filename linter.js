@@ -5,7 +5,6 @@ function analyzeClaimFormulation(claimText) {
     const clean = claimText.replace(/\s+/g, ' ').trim();
 
     // 1. Проверка атомарности: несколько предложений или склейка мыслей
-    // Убираем известные сокращения (т.д., т.п., т.е., др., пр.) перед подсчетом концов предложений
     const withoutAbbr = clean
         .replace(/\bт\.\s*(?:д|п|е|к|н)\./gi, 'abbr')
         .replace(/\b(?:др|пр|см|напр|рис|г|гг|в|вв)\./gi, 'abbr')
@@ -58,7 +57,6 @@ function analyzeClaimFormulation(claimText) {
         });
     }
 
-    // 4. Рекомендация продукционной формы «Если ..., то ...» для правил и гипотез
     return warnings;
 }
 
@@ -81,6 +79,7 @@ function validateWorldview(filesMap, level) {
             if (!atom.hasYaml) {
                 issues.push({
                     type: 'error',
+                    targetFilename: fname,
                     title: '[' + fname + '] Отсутствует YAML-шапка',
                     text: 'Файл должен начинаться с блока метаданных --- ... ---.'
                 });
@@ -89,6 +88,7 @@ function validateWorldview(filesMap, level) {
             if (atom.meta.id !== atom.expectedId) {
                 issues.push({
                     type: 'warn',
+                    targetFilename: fname,
                     title: '[' + fname + '] Рассинхрон ID и файла',
                     text: 'В YAML указан id "' + atom.meta.id + '", а файл называется "' + fname + '". Приведите их к единому виду.'
                 });
@@ -97,6 +97,7 @@ function validateWorldview(filesMap, level) {
             if (!VALID_TYPES.has(atom.meta.type)) {
                 issues.push({
                     type: 'error',
+                    targetFilename: fname,
                     title: '[' + atom.meta.id + '] Неизвестный тип узла',
                     text: 'Тип "' + atom.meta.type + '" не поддерживается. Используйте: axiom, rule, fact, hypothesis или deprecated.'
                 });
@@ -105,6 +106,7 @@ function validateWorldview(filesMap, level) {
             if (atoms[atom.meta.id]) {
                 issues.push({
                     type: 'error',
+                    targetFilename: fname,
                     title: '[' + atom.meta.id + '] Дубликат ID',
                     text: 'Узел с id "' + atom.meta.id + '" уже определен в файле "' + atoms[atom.meta.id].filename + '".'
                 });
@@ -154,6 +156,7 @@ function validateWorldview(filesMap, level) {
                 if (!target) {
                     issues.push({
                         type: 'warn',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Битая ссылка в contradicts',
                         text: 'Указано противоречие с несуществующим узлом "' + targetId + '".'
                     });
@@ -163,6 +166,7 @@ function validateWorldview(filesMap, level) {
                         reportedDirectConflicts.add(pairKey);
                         issues.push({
                             type: 'error',
+                            targetFilename: atom.filename,
                             title: 'КОНФЛИКТ: ' + id + ' ⚡ ' + targetId,
                             text: 'Оба утверждения активны! Понизьте статус одного до "deprecated" или уточните границы (Scope) и уберите связь.'
                         });
@@ -173,6 +177,7 @@ function validateWorldview(filesMap, level) {
                         if (!targetContradicts.includes(id)) {
                             issues.push({
                                 type: 'warn',
+                                targetFilename: target.filename,
                                 title: '[' + id + '] Односторонний конфликт',
                                 text: 'Узел "' + id + '" указывает противоречие с "' + targetId + '", но в "' + targetId + '" нет обратной ссылки в contradicts.'
                             });
@@ -181,23 +186,25 @@ function validateWorldview(filesMap, level) {
                 }
             });
         }
-
         deps.forEach(depId => {
             if (depId === id) {
                 issues.push({
                     type: 'error',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Самоссылка',
                     text: 'Узел не может опираться сам на себя в depends_on.'
                 });
             } else if (!atoms[depId]) {
                 issues.push({
                     type: 'error',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Ошибка опоры',
                     text: 'Узел опирается на несуществующий узел "' + depId + '".'
                 });
             } else if (atoms[depId].meta.type === 'deprecated' && isActive) {
                 issues.push({
                     type: 'error',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Опора на опровергнутое',
                     text: 'Активный узел опирается на "' + depId + '", который помечен как deprecated.'
                 });
@@ -222,6 +229,7 @@ function validateWorldview(filesMap, level) {
                             hiddenPairs.add(hKey);
                             issues.push({
                                 type: 'error',
+                                targetFilename: atom.filename,
                                 title: '[' + id + '] Скрытый конфликт в фундаменте',
                                 text: 'Цепочка зависимостей узла "' + id + '" одновременно опирается на конфликтующие узлы "' + a + '" и "' + b + '".'
                             });
@@ -236,6 +244,7 @@ function validateWorldview(filesMap, level) {
             if (atom.meta.type === 'rule' && deps.length === 0) {
                 issues.push({
                     type: 'warn',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Правило без фундамента',
                     text: 'У правила пустое поле depends_on. Привяжите его к аксиоме/факту или переведите в "hypothesis".'
                 });
@@ -246,25 +255,26 @@ function validateWorldview(filesMap, level) {
             if (isClaimEmpty) {
                 issues.push({
                     type: 'error',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Пустое утверждение',
                     text: 'Заполните блок "# Утверждение (Claim)" — сформулируйте главную мысль узла.'
                 });
             } else {
-                // Анализ логической нормальной формы утверждения
                 const formWarnings = analyzeClaimFormulation(claimText);
                 formWarnings.forEach(fw => {
                     issues.push({
                         type: 'warn',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Форма утверждения: ' + fw.reason,
                         text: fw.hint
                     });
                 });
 
-                // Для правил и гипотез проверяем наличие условной связки «Если ..., то ...»
                 if ((atom.meta.type === 'rule' || atom.meta.type === 'hypothesis') &&
                     !/\bесли\b/i.test(claimText) && !/\bпри\s+условии\b/i.test(claimText)) {
                     issues.push({
                         type: 'warn',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Непродукционная форма правила',
                         text: 'Попробуйте переписать утверждение в виде «Если [условие], то [действие/вывод]» — так проще проверять границы и опровержимость.'
                     });
@@ -275,6 +285,7 @@ function validateWorldview(filesMap, level) {
             if (atom.meta.type !== 'axiom' && isPlaceholderOrEmpty(warrantText, tplWarrant)) {
                 issues.push({
                     type: 'warn',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Не заполнено основание',
                     text: 'Заполните блок "# Основание (Warrant)" — поясните логику или сошлитесь на [[другой-узел]].'
                 });
@@ -284,6 +295,7 @@ function validateWorldview(filesMap, level) {
             if (atom.meta.type !== 'fact' && isPlaceholderOrEmpty(scopeText, tplScope)) {
                 issues.push({
                     type: 'warn',
+                    targetFilename: atom.filename,
                     title: '[' + id + '] Риск догматизма',
                     text: 'Не заполнены границы применимости (Scope). Укажите, где это утверждение НЕ работает.'
                 });
@@ -294,6 +306,7 @@ function validateWorldview(filesMap, level) {
                 if (!target || linkId === '_template') {
                     issues.push({
                         type: 'warn',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Битая [[ссылка]] в тексте',
                         text: 'В тексте указана ссылка [[' + linkId + ']], но такого узла не существует.'
                     });
@@ -301,6 +314,7 @@ function validateWorldview(filesMap, level) {
                     if (target.meta.type === 'deprecated') {
                         issues.push({
                             type: 'warn',
+                            targetFilename: atom.filename,
                             title: '[' + id + '] Ссылка на deprecated в тексте',
                             text: 'Текст ссылается на опровергнутый узел [[' + linkId + ']].'
                         });
@@ -308,6 +322,7 @@ function validateWorldview(filesMap, level) {
                     if (!deps.includes(linkId) && !contradicts.includes(linkId) && linkId !== id) {
                         issues.push({
                             type: 'warn',
+                            targetFilename: atom.filename,
                             title: '[' + id + '] Неучтенная ссылка [[' + linkId + ']]',
                             text: 'Узел [[' + linkId + ']] упомянут в тексте, но не добавлен в depends_on (или contradicts).'
                         });
@@ -323,6 +338,7 @@ function validateWorldview(filesMap, level) {
                 if (!hasFactSupport) {
                     issues.push({
                         type: 'error',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Оторвано от практики',
                         text: 'На 3-м уровне правило обязано опираться минимум на один узел типа "fact" в depends_on.'
                     });
@@ -334,6 +350,7 @@ function validateWorldview(filesMap, level) {
                 if (isPlaceholderOrEmpty(falsificationText, tplFalsification)) {
                     issues.push({
                         type: 'error',
+                        targetFilename: atom.filename,
                         title: '[' + id + '] Нефальсифицируемая догма',
                         text: 'Заполните блок "# Критерий опровержения" — как именно реальность может доказать ошибочность этой мысли.'
                     });
@@ -379,8 +396,10 @@ function validateWorldview(filesMap, level) {
         .forEach(id => findCycles(id, [id]));
 
     foundCycles.forEach(cyclePath => {
+        const firstAtom = atoms[cyclePath[0]];
         issues.push({
             type: 'error',
+            targetFilename: firstAtom ? firstAtom.filename : null,
             title: 'Логический цикл',
             text: 'Круговая аргументация: ' + cyclePath.join(' → ')
         });

@@ -137,6 +137,16 @@ function renderIssues(issues, rulesCount) {
         const div = document.createElement('div');
         div.className = 'issue ' + issue.type;
 
+        if (issue.targetFilename && files[issue.targetFilename]) {
+            div.classList.add('clickable');
+            div.title = 'Нажмите, чтобы открыть ' + issue.targetFilename;
+            div.addEventListener('click', () => {
+                selectFile(issue.targetFilename);
+                setMobileTab('editor');
+                document.getElementById('editor').focus();
+            });
+        }
+
         const titleSpan = document.createElement('span');
         titleSpan.className = 'issue-title';
         titleSpan.innerText = issue.title;
