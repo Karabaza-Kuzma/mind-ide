@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindide-cache-v5';
+const CACHE_NAME = 'mindide-cache-v6';
 
 const APP_SHELL_FILES = [
     './',
@@ -7,6 +7,7 @@ const APP_SHELL_FILES = [
     './parser.js',
     './linter.js',
     './storage.js',
+    './graph.js',
     './ui.js',
     './app.webmanifest'
 ];

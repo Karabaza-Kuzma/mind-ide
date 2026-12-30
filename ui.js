@@ -648,6 +648,18 @@ function openHelpModal() {
 function closeHelpModal() {
     document.getElementById('help-modal').classList.add('hidden');
 }
+function openGraphModal() {
+    mindGraph.open(cachedAtoms, currentFile);
+}
+
+function openNodeFromGraph(filename) {
+    mindGraph.close();
+    if (filename && files[filename]) {
+        selectFile(filename);
+        setMobileTab('editor');
+        document.getElementById('editor').focus();
+    }
+}
 
 async function initApp() {
     // 1. Offline-First: сначала проверяем сохранённую базу в localStorage браузера
@@ -698,6 +710,18 @@ document.getElementById('btn-download-md').addEventListener('click', downloadCur
 document.getElementById('btn-sync-prefix').addEventListener('click', syncPrefixWithType);
 document.getElementById('btn-build').addEventListener('click', buildWorldviewJson);
 document.getElementById('btn-dataset').addEventListener('click', exportDataset);
+document.getElementById('btn-graph').addEventListener('click', openGraphModal);
+document.getElementById('btn-close-graph').addEventListener('click', () => mindGraph.close());
+document.getElementById('btn-graph-reset').addEventListener('click', () => mindGraph.resetCamera());
+document.getElementById('btn-gp-open').addEventListener('click', () => {
+    if (mindGraph.selectedNode) openNodeFromGraph(mindGraph.selectedNode.filename);
+});
+document.getElementById('btn-gp-close').addEventListener('click', () => {
+    mindGraph.selectedNode = null;
+    mindGraph.updatePreview(null);
+});
+mindGraph.init(openNodeFromGraph);
+
 document.getElementById('btn-help').addEventListener('click', openHelpModal);
 document.getElementById('btn-close-help').addEventListener('click', closeHelpModal);
 
@@ -708,11 +732,19 @@ document.querySelectorAll('.mobile-tab').forEach(btn => {
 document.getElementById('help-modal').addEventListener('click', (e) => {
     if (e.target.id === 'help-modal') closeHelpModal();
 });
+document.getElementById('graph-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'graph-modal') mindGraph.close();
+});
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !document.getElementById('help-modal').classList.contains('hidden')) {
-        closeHelpModal();
+    if (e.key === 'Escape') {
+        if (!document.getElementById('graph-modal').classList.contains('hidden')) {
+            mindGraph.close();
+        } else if (!document.getElementById('help-modal').classList.contains('hidden')) {
+            closeHelpModal();
+        }
     }
 });
+
 
 document.getElementById('editor').addEventListener('input', onEditorInput);
 document.getElementById('editor').addEventListener('keydown', handleEditorKeydown);

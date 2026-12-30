@@ -41,6 +41,7 @@
 
             <button id="btn-build" title="Упаковать всю базу в единый файл mindide_backup.json">⚡ Собрать .json</button>
             <button id="btn-dataset" title="Экспортировать правила и аксиомы в JSONL">🧠 Датасет</button>
+            <button id="btn-graph" title="Интерактивный граф зависимостей и конфликтов">🕸️ Граф</button>
             <button id="btn-help" title="Памятка по декомпозиции и нормализации мыслей">❓ Справка</button>
         </div>
     </header>
@@ -161,10 +162,42 @@
             </div>
         </div>
     </div>
+    <!-- Модальное окно интерактивного графа -->
+    <div id="graph-modal" class="modal-backdrop hidden">
+        <div class="modal-window graph-modal-window">
+            <div class="modal-header">
+                <h2>🕸️ Граф связей картины мира</h2>
+                <div class="graph-legend">
+                    <span class="legend-item"><i class="leg-line leg-dep"></i> опора (depends_on)</span>
+                    <span class="legend-item"><i class="leg-line leg-con"></i> конфликт (contradicts)</span>
+                </div>
+                <div class="graph-header-btns">
+                    <button id="btn-graph-reset" class="btn-small" title="Сбросить масштаб и центрировать">🎯 Центр</button>
+                    <button id="btn-close-graph" class="btn-small">✕ Закрыть (Esc)</button>
+                </div>
+            </div>
+            <div class="graph-container">
+                <canvas id="graph-canvas"></canvas>
+                <div id="graph-preview" class="graph-preview hidden">
+                    <div class="gp-header">
+                        <span id="gp-id" class="node-id-tag"></span>
+                        <span id="gp-type" class="node-type"></span>
+                    </div>
+                    <div id="gp-claim" class="gp-claim"></div>
+                    <div id="gp-relations" class="gp-relations"></div>
+                    <div class="gp-actions">
+                        <button id="btn-gp-open" class="primary btn-small">✏️ Открыть в редакторе</button>
+                        <button id="btn-gp-close" class="btn-small">Скрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="parser.js"></script>
     <script src="linter.js"></script>
     <script src="storage.js"></script>
+    <script src="graph.js"></script>
     <script src="ui.js"></script>
     <script>
         if ('serviceWorker' in navigator) {

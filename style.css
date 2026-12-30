@@ -554,6 +554,105 @@ textarea {
     flex-direction: column;
     gap: 6px;
 }
+/* --- Модальное окно графа связей --- */
+.graph-modal-window {
+    max-width: 96vw;
+    width: 96vw;
+    height: 90vh;
+    max-height: 90vh;
+}
+
+.graph-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--muted);
+    flex-wrap: wrap;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.leg-line {
+    display: inline-block;
+    width: 18px;
+    height: 2px;
+}
+
+.leg-dep { background: #60a5fa; }
+.leg-con { background: repeating-linear-gradient(90deg, #ef4444 0 4px, transparent 4px 7px); }
+
+.graph-header-btns {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+}
+
+.graph-container {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at center, #18181b 0%, #121214 100%);
+    border-radius: 0 0 10px 10px;
+}
+
+#graph-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+}
+
+#graph-canvas:active {
+    cursor: grabbing;
+}
+
+.graph-preview {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    max-width: 420px;
+    background: rgba(28, 28, 31, 0.96);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 10;
+}
+
+.gp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.gp-claim {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text);
+}
+
+.gp-relations {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+.gp-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 2px;
+}
 
 /* --- АДАПТАЦИЯ ДЛЯ ТЕЛЕФОНОВ И ПЛАНШЕТОВ (< 900px) --- */
 @media (max-width: 900px) {
