@@ -447,7 +447,18 @@ textarea {
     margin-bottom: 4px;
     display: block;
 }
+.issue.clickable {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+}
 
+.issue.clickable:hover,
+.issue.clickable:active {
+    background: #27272a;
+    transform: translateX(2px);
+}
 /* --- Модальное окно справки --- */
 .modal-backdrop {
     position: fixed;
