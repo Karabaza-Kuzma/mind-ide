@@ -578,7 +578,7 @@ textarea {
 
     main > aside,
     main > section {
-        display: none;
+        display: none !important;
         width: 100%;
         flex: 1;
         border-left: none;
@@ -588,11 +588,11 @@ textarea {
     main[data-active-tab="sidebar"] > .sidebar,
     main[data-active-tab="editor"] > .editor-area,
     main[data-active-tab="linter"] > .linter-area {
-        display: flex;
+        display: flex !important;
     }
 
     textarea {
-        font-size: 16px; /* Предотвращает автозум на iOS Safari при фокусе */
+        font-size: 16px;
         padding: 14px;
     }
 }

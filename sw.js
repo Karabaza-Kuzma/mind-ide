@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindide-cache-v2';
+const CACHE_NAME = 'mindide-cache-v3';
 
 const APP_SHELL_FILES = [
     './',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(event.request.url);
     if (url.origin !== self.location.origin) return;
 
-    // Для стартового worldview.json используем Network First, чтобы при первом визите подтянуть свежий шаблон
+    // Для стартового worldview.json используем Network First
     if (url.pathname.endsWith('/worldview.json')) {
         event.respondWith(
             fetch(event.request)
@@ -57,7 +57,7 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Для всех файлов приложения — строгий Cache First
+    // Для всех файлов приложения — Cache First
     event.respondWith(
         caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
             if (cachedResponse) {
