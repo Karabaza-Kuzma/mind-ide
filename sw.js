@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindide-cache-v1';
+const CACHE_NAME = 'mindide-cache-v2';
 
 const APP_SHELL_FILES = [
     './',
