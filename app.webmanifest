@@ -1,0 +1,19 @@
+{
+  "name": "MindIDE — Валидатор картины мира",
+  "short_name": "MindIDE",
+  "description": "Локальная IDE и компилятор логики для формализации и проверки личной картины мира.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121214",
+  "theme_color": "#1c1c1f",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23121214'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='none' stroke='%233b82f6' stroke-width='20'/%3E%3Ccircle cx='160' cy='176' r='36' fill='%2360a5fa'/%3E%3Ccircle cx='352' cy='176' r='36' fill='%2334d399'/%3E%3Ccircle cx='256' cy='352' r='42' fill='%233b82f6'/%3E%3Cpath d='M188 200 L236 318 M324 200 L276 318 M196 176 L316 176' stroke='%23e4e4e7' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

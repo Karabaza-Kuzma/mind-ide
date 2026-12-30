@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1c1c1f">
+    <title>MindIDE — Валидатор картины мира</title>
+    <link rel="manifest" href="app.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23121214'/%3E%3Ccircle cx='160' cy='176' r='40' fill='%2360a5fa'/%3E%3Ccircle cx='352' cy='176' r='40' fill='%2334d399'/%3E%3Ccircle cx='256' cy='352' r='46' fill='%233b82f6'/%3E%3Cpath d='M188 200 L236 318 M324 200 L276 318 M196 176 L316 176' stroke='%23e4e4e7' stroke-width='18' stroke-linecap='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-top">
+            <h1>MindIDE <span class="badge">v0.9</span></h1>
+            <span id="save-status" class="status-badge">Инициализация...</span>
+        </div>
+        <div class="actions">
+            <select id="strictness-level" title="Уровень строгости проверки">
+                <option value="1">Уровень 1: Базовый</option>
+                <option value="2" selected>Уровень 2: Структурный</option>
+                <option value="3">Уровень 3: Эмпирический</option>
+            </select>
+            <button id="btn-open" title="Открыть локальную папку на ПК">📂 Папка (.md)</button>
+            <button id="btn-import-json" title="Загрузить пакет mindide_backup.json с любого устройства">📥 Импорт .json</button>
+            <button id="btn-unpack-folder" title="Развернуть текущую базу (из JSON/браузера) в локальную папку .md на ПК">📤 В папку (.md)</button>
+            <input type="file" id="json-file-input" accept=".json,application/json" class="hidden">
+
+            <button id="btn-sync" title="Синхронизировать структуру по _template.md">🔄 По шаблону</button>
+            <button id="btn-compact" title="Убрать пробелы в нумерации (001, 002, 003...) и обновить все ссылки">🗜️ Сжать номера</button>
+
+            <div class="create-group">
+                <select id="new-atom-type" title="Тип создаваемого атома">
+                    <option value="hypothesis" selected>Гипотеза (hy)</option>
+                    <option value="rule">Правило (rl)</option>
+                    <option value="fact">Факт (fc)</option>
+                    <option value="axiom">Аксиома (ax)</option>
+                </select>
+                <button id="btn-new" class="primary">+ Новый атом</button>
+            </div>
+
+            <button id="btn-build" title="Упаковать всю базу в единый файл mindide_backup.json">⚡ Собрать .json</button>
+            <button id="btn-dataset" title="Экспортировать правила и аксиомы в JSONL">🧠 Датасет</button>
+            <button id="btn-help" title="Памятка по декомпозиции и нормализации мыслей">❓ Справка</button>
+        </div>
+    </header>
+
+    <!-- Мобильный переключатель вкладок (виден на экранах < 900px) -->
+    <nav class="mobile-tabs">
+        <button class="mobile-tab" data-tab="sidebar">📂 Узлы (<span id="mob-node-count">0</span>)</button>
+        <button class="mobile-tab active" data-tab="editor">✏️ Редактор</button>
+        <button class="mobile-tab" data-tab="linter">🔍 Линтер <span id="mob-linter-badge" class="mob-badge hidden">0</span></button>
+    </nav>
+
+    <main id="main-layout" data-active-tab="editor">
+        <aside class="sidebar" data-panel="sidebar">
+            <div class="section-title">Узлы картины мира (<span id="node-count">0</span>)</div>
+            <div class="search-box">
+                <input type="text" id="node-search" placeholder="🔍 Поиск по мысли или ID..." autocomplete="off">
+            </div>
+            <div id="node-list"></div>
+        </aside>
+
+        <section class="editor-area" data-panel="editor">
+            <div class="editor-toolbar">
+                <div class="file-controls">
+                    <span id="current-filename">Файл не выбран</span>
+                    <button id="btn-rename" class="btn-small" title="Переименовать ID и обновить все ссылки">✏️ ID</button>
+                    <button id="btn-download-md" class="btn-small" title="Скачать текущий узел как отдельный .md файл">💾 .md</button>
+                    <button id="btn-sync-prefix" class="btn-small btn-warn hidden" title="Обновить префикс ID под новый тип и переписать все ссылки">🔄 Префикс</button>
+                </div>
+            </div>
+            <div class="editor-wrapper">
+                <textarea id="editor" placeholder="Выберите узел слева или создайте новый..."></textarea>
+                <div id="autocomplete-popup" class="autocomplete-popup hidden"></div>
+            </div>
+        </section>
+
+        <aside class="linter-area" data-panel="linter">
+            <div class="section-title">Компилятор логики (Линтер)</div>
+            <div class="stats-bar">
+                <div class="stat"><strong id="stat-errors" class="text-error">0</strong>Ошибки</div>
+                <div class="stat"><strong id="stat-warns" class="text-warn">0</strong>Внимание</div>
+                <div class="stat"><strong id="stat-rules" class="text-ok">0</strong>Правила</div>
+            </div>
+            <div id="issue-list" class="issue-list"></div>
+        </aside>
+    </main>
+
+    <!-- Модальное окно справки -->
+    <div id="help-modal" class="modal-backdrop hidden">
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>📘 Памятка по декомпозиции и нормализации мыслей</h2>
+                <button id="btn-close-help" class="btn-small">✕ Закрыть (Esc)</button>
+            </div>
+            <div class="modal-body">
+                <div class="help-callout">
+                    <strong>Золотое правило атомарности:</strong> 1 файл = 1 законченная мысль. Если в одном узле склеены предпосылка, действие и исключение, разделите их на отдельные узлы.
+                </div>
+
+                <h3>Мобильный и кросс-устройственный цикл</h3>
+                <ul class="help-list">
+                    <li><strong>На телефоне / планшете:</strong> изменения автоматически сохраняются в память браузера (<code>localStorage</code>, ключ <code>mindide_data</code>). Чтобы перенести базу с ПК, нажмите <code>📥 Импорт .json</code>. После работы нажмите <code>⚡ Собрать .json</code>, чтобы сохранить единый файл-контейнер <code>mindide_backup.json</code>.</li>
+                    <li><strong>На компьютере:</strong> чтобы превратить полученный <code>mindide_backup.json</code> обратно в живую папку с отдельными <code>.md</code>-файлами, откройте его через <code>📥 Импорт .json</code> и нажмите <code>📤 В папку (.md)</code>.</li>
+                </ul>
+
+                <h3>Шаг 1. Распределите слои мысли по типам узлов</h3>
+                <table class="help-table">
+                    <thead>
+                        <tr>
+                            <th>Тип (Префикс)</th>
+                            <th>Логическая роль</th>
+                            <th>На какой вопрос отвечает</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="node-type type-axiom">axiom</span> <code>ax-</code></td>
+                            <td>Фундамент</td>
+                            <td>Как устроен мир или система? (Базовая предпосылка, не требующая опоры).</td>
+                        </tr>
+                        <tr>
+                            <td><span class="node-type type-fact">fact</span> <code>fc-</code></td>
+                            <td>Эмпирика</td>
+                            <td>Что реально происходило в моем опыте или наблюдениях?</td>
+                        </tr>
+                        <tr>
+                            <td><span class="node-type type-rule">rule</span> <code>rl-</code></td>
+                            <td>Алгоритм</td>
+                            <td>Что делать в заданных условиях? (Опирается на <code>ax</code> и <code>fc</code>).</td>
+                        </tr>
+                        <tr>
+                            <td><span class="node-type type-hypothesis">hypothesis</span> <code>hy-</code></td>
+                            <td>Черновик</td>
+                            <td>Что я предполагаю верным, но пока не проверил на практике?</td>
+                        </tr>
+                        <tr>
+                            <td><span class="node-type type-deprecated">deprecated</span> <code>dp-</code></td>
+                            <td>Опровергнуто</td>
+                            <td>Какая идея оказалась ошибочной? (Оставляем как маркер-прививку).</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <h3>Шаг 2. Приведите <code># Утверждение (Claim)</code> к нормальной форме</h3>
+                <ul class="help-list">
+                    <li><strong>Продукционная форма (для <code>rule</code> и <code>hypothesis</code>):</strong> пишите строго по каркасу <code>Если [условие/ситуация], то [действие/вывод]</code>.</li>
+                    <li><strong>Уберите метафоры:</strong> замените образы («квантовое состояние», «черная дыра») на точные термины («распределение вероятностей», «необратимая потеря ресурсов»).</li>
+                    <li><strong>Уберите кванторы всеобщности:</strong> слова <em>всегда, никогда, любой, все, никто</em> делают узел уязвимым к одному-единственному исключению.</li>
+                    <li><strong>Замените оценки на критерии:</strong> вместо <em>хорошо, правильно, эффективно</em> укажите наблюдаемый признак или метрику.</li>
+                    <li><strong>Разделите склейки:</strong> если в предложении есть два действия через <em>«и» / «а также»</em>, создайте два отдельных файла.</li>
+                </ul>
+
+                <h3>Шаг 3. Соберите защитный контур узла</h3>
+                <ul class="help-list">
+                    <li><strong># Основание (Warrant):</strong> объясните механизм (почему следствие вытекает из условия) и укажите ссылки <code>[[ax-001]]</code>, <code>[[fc-001]]</code> (продублируйте их в YAML <code>depends_on</code>).</li>
+                    <li><strong># Границы (Scope):</strong> найдите экономический или логический предохранитель — где правило <em>перестает работать</em> (например: «не работает, если цена профилактики выше ожидаемого ущерба»).</li>
+                    <li><strong># Критерий опровержения (Falsification):</strong> опишите конкретный контрпример из реальности, который докажет, что вы ошибаетесь.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="parser.js"></script>
+    <script src="linter.js"></script>
+    <script src="storage.js"></script>
+    <script src="ui.js"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { scope: './' })
+                    .catch((err) => console.warn('Service Worker не зарегистрирован:', err));
+            });
+        }
+    </script>
+</body>
+</html>
