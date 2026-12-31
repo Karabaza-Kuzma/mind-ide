@@ -19,15 +19,29 @@ const DEFAULT_TEMPLATE = [
     "Какое наблюдаемое событие или факт в реальности докажет, что я ошибаюсь?"
 ].join("\n");
 
-const VALID_TYPES = new Set(['axiom', 'rule', 'fact', 'hypothesis', 'deprecated', 'template']);
+const INBOX_TEMPLATE = [
+    "---",
+    "id: in-001",
+    "type: inbox",
+    "depends_on: []",
+    "contradicts: []",
+    "---",
+    "",
+    "# Утверждение (Claim)",
+    "Запишите сырую мысль или наблюдение в свободной форме, чтобы разобрать позже."
+].join("\n");
+
+const VALID_TYPES = new Set(['axiom', 'rule', 'fact', 'hypothesis', 'deprecated', 'inbox', 'template']);
 
 const TYPE_PREFIXES = {
     axiom: 'ax',
     rule: 'rl',
     fact: 'fc',
     hypothesis: 'hy',
-    deprecated: 'dp'
+    deprecated: 'dp',
+    inbox: 'in'
 };
+
 
 function generateNextId(filesMap, type = 'hypothesis') {
     const prefix = TYPE_PREFIXES[type] || 'hy';

@@ -41,7 +41,7 @@ function updatePrefixSyncButton() {
     const currentType = atom.meta.type;
     const expectedPrefix = TYPE_PREFIXES[currentType];
 
-    const autoPrefixMatch = currentId.match(/^(ax|rl|fc|hy|dp)-(\d+)$/);
+    const autoPrefixMatch = currentId.match(/^(ax|rl|fc|hy|dp|in)-(\d+)$/);
     if (autoPrefixMatch && expectedPrefix && autoPrefixMatch[1] !== expectedPrefix) {
         const suggestedId = generateNextId(files, currentType);
         btn.innerText = '🔄 ' + currentId + ' → ' + suggestedId;
@@ -301,8 +301,10 @@ function handleEditorKeydown(e) {
 
 // --- СОЗДАНИЕ, ПЕРЕИМЕНОВАНИЕ И СЖАТИЕ ---
 async function createNewAtom() {
-    const tpl = files['_template.md'] || DEFAULT_TEMPLATE;
     const selectedType = document.getElementById('new-atom-type').value || 'hypothesis';
+    const tpl = selectedType === 'inbox'
+        ? INBOX_TEMPLATE
+        : (files['_template.md'] || DEFAULT_TEMPLATE);
 
     const autoId = generateNextId(files, selectedType);
     const filename = autoId + '.md';
@@ -372,12 +374,12 @@ async function syncPrefixWithType() {
 }
 
 async function compactNumbering() {
-    const groups = { ax: [], rl: [], fc: [], hy: [], dp: [] };
+    const groups = { ax: [], rl: [], fc: [], hy: [], dp: [], in: [] };
 
     for (const [fname, content] of Object.entries(files)) {
         if (fname === '_template.md') continue;
         const atom = parseAtom(fname, content);
-        const match = atom.meta.id.match(/^(ax|rl|fc|hy|dp)-(\d+)$/);
+        const match = atom.meta.id.match(/^(ax|rl|fc|hy|dp|in)-(\d+)$/);
         if (match && atom.meta.id === atom.expectedId) {
             groups[match[1]].push({
                 fname,
@@ -641,7 +643,37 @@ function downloadFile(content, filename, mimeType) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function updateDatasetReadiness() {
+    let cleanAtomsCount = 0;
+    let totalChars = 0;
+
+    for (const [fname, content] of Object.entries(files)) {
+        if (fname === '_template.md') continue;
+        const atom = parseAtom(fname, content);
+        if (atom.meta.type === 'axiom' || atom.meta.type === 'rule' || atom.meta.type === 'fact') {
+            cleanAtomsCount++;
+            totalChars += (atom.body || '').trim().length;
+        }
+    }
+
+    const approxTokens = Math.round(totalChars / 3.8);
+    const maxScale = 1500000;
+    const pct = Math.min(100, Math.round((totalChars / maxScale) * 1000) / 10);
+
+    let stageText = 'Сбор ядра (< 150к)';
+    if (totalChars >= 1500000) stageText = 'Запас достигнут (1.5М+)';
+    else if (totalChars >= 800000) stageText = 'Зона 3: Запас (800к–1.5М)';
+    else if (totalChars >= 150000) stageText = 'Зона 2: Оптимум (150к–800к)';
+
+    document.getElementById('dr-atoms-count').innerText = cleanAtomsCount;
+    document.getElementById('dr-chars-count').innerText = totalChars.toLocaleString('ru-RU');
+    document.getElementById('dr-tokens-count').innerText = approxTokens.toLocaleString('ru-RU');
+    document.getElementById('dr-bar-fill').style.width = pct + '%';
+    document.getElementById('dr-stage-badge').innerText = stageText;
+}
+
 function openHelpModal() {
+    updateDatasetReadiness();
     document.getElementById('help-modal').classList.remove('hidden');
 }
 

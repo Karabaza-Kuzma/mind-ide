@@ -31,6 +31,7 @@
 
             <div class="create-group">
                 <select id="new-atom-type" title="Тип создаваемого атома">
+                    <option value="inbox">Неразобранное (in)</option>
                     <option value="hypothesis" selected>Гипотеза (hy)</option>
                     <option value="rule">Правило (rl)</option>
                     <option value="fact">Факт (fc)</option>
@@ -99,6 +100,33 @@
                 <div class="help-callout">
                     <strong>Золотое правило атомарности:</strong> 1 файл = 1 законченная мысль. Если в одном узле склеены предпосылка, действие и исключение, разделите их на отдельные узлы.
                 </div>
+                <!-- Прогресс-бар готовности персонального датасета -->
+                <div class="dataset-readiness-card">
+                    <div class="dr-header">
+                        <strong>🧠 Готовность датасета для дообучения ИИ (LoRA / SFT)</strong>
+                        <span id="dr-stage-badge" class="badge">Сбор ядра</span>
+                    </div>
+                    <div class="dr-stats-row">
+                        <span>Чистых атомов: <strong id="dr-atoms-count">0</strong></span>
+                        <span>Сжатого текста: <strong id="dr-chars-count">0</strong> симв. (~<strong id="dr-tokens-count">0</strong> токенов)</span>
+                    </div>
+                    <div class="dr-bar-wrapper">
+                        <div class="dr-bar-track">
+                            <div id="dr-bar-fill" class="dr-bar-fill" style="width: 0%;"></div>
+                            <div class="dr-marker" style="left: 10%;" title="Зона 1: Минимум (150 000 симв. / ~100-150 атомов)"></div>
+                            <div class="dr-marker" style="left: 53.3%;" title="Зона 2: Оптимум (800 000 симв. / ~400-600 атомов)"></div>
+                        </div>
+                        <div class="dr-zones-labels">
+                            <span>0</span>
+                            <span style="margin-left: 4%;">150к (Минимум)</span>
+                            <span>800к (Оптимум)</span>
+                            <span>1.5М+ (Запас)</span>
+                        </div>
+                    </div>
+                    <div class="dr-motivation">
+                        💡 <strong>Нет предела совершенству:</strong> 150к–1.5М символов хватит для качественного дообучения (LoRA) существующей модели под вашу картину мира. А для обучения собственной языковой модели <em>с нуля</em> требуется от <strong>1 000 000 000+ токенов</strong> — каждый атомарный узел делает вашу личную базу ближе к полноценному цифровому двойнику.
+                    </div>
+                </div>
 
                 <h3>Мобильный и кросс-устройственный цикл</h3>
                 <ul class="help-list">
@@ -141,6 +169,12 @@
                             <td>Опровергнуто</td>
                             <td>Какая идея оказалась ошибочной? (Оставляем как маркер-прививку).</td>
                         </tr>
+                        <tr>
+                            <td><span class="node-type type-inbox">inbox</span> <code>in-</code></td>
+                            <td>Входящие</td>
+                            <td>Сырая мысль на ходу. Переносится в бэкапе <code>.json</code>, но не попадает в датасет до разбора.</td>
+                        </tr>
+
                     </tbody>
                 </table>
 

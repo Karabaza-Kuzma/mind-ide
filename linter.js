@@ -99,9 +99,23 @@ function validateWorldview(filesMap, level) {
                     type: 'error',
                     targetFilename: fname,
                     title: '[' + atom.meta.id + '] Неизвестный тип узла',
-                    text: 'Тип "' + atom.meta.type + '" не поддерживается. Используйте: axiom, rule, fact, hypothesis или deprecated.'
+                    text: 'Тип "' + atom.meta.type + '" не поддерживается. Используйте: axiom, rule, fact, hypothesis, inbox или deprecated.'
                 });
             }
+
+            if (atom.meta.type === 'inbox') {
+                if (level >= 2) {
+                    issues.push({
+                        type: 'warn',
+                        targetFilename: fname,
+                        title: '[' + atom.meta.id + '] Неразобранная мысль (inbox)',
+                        text: 'Черновик во входящих. Когда будет время, переведите его в axiom, rule, fact или hypothesis и заполните структуру.'
+                    });
+                }
+                atoms[atom.meta.id] = atom;
+                continue;
+            }
+
 
             if (atoms[atom.meta.id]) {
                 issues.push({

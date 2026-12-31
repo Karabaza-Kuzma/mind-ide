@@ -3,7 +3,8 @@ const GRAPH_NODE_COLORS = {
     rule: '#34d399',
     fact: '#c084fc',
     hypothesis: '#fbbf24',
-    deprecated: '#71717a'
+    deprecated: '#71717a',
+    inbox: '#38bdf8'
 };
 
 class MindGraph {
